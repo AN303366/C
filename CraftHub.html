@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CraftHub - 发现匠心手作</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #92400e; /* 手工主题复古暖棕色 */
+            --light-bg: #faf6f0;
+            --card-bg: #ffffff;
+            --text-primary: #374151;
+            --text-secondary: #6b7280;
+            --border: #e9e1d3;
+            --material-tag: #d97706; /* 材质标签橙色 */
+            --hover-shadow: 0 10px 20px -5px rgba(146, 64, 14, 0.12);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Noto Serif SC', serif; /* 衬线字体增强文艺感 */
+            max-width: 1400px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            background-color: var(--light-bg);
+            color: var(--text-primary);
+            background-image: url("https://www.transparenttextures.com/patterns/paper.png"); /* 纸张纹理背景 */
+        }
+        header {
+            margin-bottom: 45px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+        }
+        .logo {
+            color: var(--primary);
+            font-size: 38px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        .logo::before {
+            content: "🎨";
+            font-size: 34px;
+        }
+        .tagline {
+            color: var(--text-secondary);
+            font-size: 17px;
+            max-width: 700px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 40px;
+        }
+        .filter-btn {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 7px 18px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .filter-btn::before {
+            content: "✂️";
+            font-size: 15px;
+        }
+        .filter-btn:hover, .filter-btn.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 4px 8px rgba(146, 64, 14, 0.2);
+        }
+        .loading {
+            text-align: center;
+            padding: 100px 20px;
+            color: var(--text-secondary);
+            font-size: 18px;
+        }
+        .error {
+            text-align: center;
+            padding: 50px 20px;
+            color: #dc2626;
+            font-size: 16px;
+            background-color: rgba(220, 38, 38, 0.05);
+            border-radius: 12px;
+            margin: 20px 0;
+            display: none;
+            border: 1px solid #fecaca;
+        }
+        .crafts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 30px;
+        }
+        .craft-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid var(--border);
+        }
+        .craft-card:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--hover-shadow);
+        }
+        .craft-img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-bottom: 1px solid var(--border);
+        }
+        .craft-info {
+            padding: 20px;
+        }
+        .craft-name {
+            font-size: 19px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--primary);
+            line-height: 1.4;
+        }
+        .creator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .creator::before {
+            content: "👨‍🎨";
+            font-size: 14px;
+        }
+        .craft-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .category-tag {
+            background-color: rgba(146, 64, 14, 0.1);
+            color: var(--primary);
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .material-tag {
+            background-color: rgba(217, 119, 6, 0.1);
+            color: var(--material-tag);
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .craft-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+        }
+        .price {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .sales-rating {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        .rating {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+        .rating::before {
+            content: "⭐";
+            font-size: 13px;
+        }
+        .sales::before {
+            content: "🛍️";
+            font-size: 13px;
+            margin-right: 2px;
+        }
+        @media (max-width: 768px) {
+            .crafts-grid {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                gap: 20px;
+            }
+            .craft-img {
+                height: 140px;
+            }
+            .craft-info {
+                padding: 15px;
+            }
+            .craft-name {
+                font-size: 17px;
+            }
+            .price {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">CraftHub</div>
+        <p class="tagline">发掘全球匠心手作，支持独立创作者，收藏独一无二的手工艺术品</p>
+    </header>
+
+    <div class="filter-container">
+        <button class="filter-btn active" data-category="all">全部手作</button>
+        <button class="filter-btn" data-category="陶瓷">陶瓷</button>
+        <button class="filter-btn" data-category="木雕">木雕</button>
+        <button class="filter-btn" data-category="布艺">布艺</button>
+        <button class="filter-btn" data-category="首饰">首饰</button>
+        <button class="filter-btn" data-category="纸艺">纸艺</button>
+    </div>
+
+    <div id="loading" class="loading">
+        <span>加载手工艺品中...</span>
+    </div>
+    <div id="error" class="error"></div>
+    <div id="crafts-container" class="crafts-grid"></div>
+
+    <script>
+        // 替换为你的Supabase项目信息（从Supabase控制台获取）
+        const SUPABASE_URL = "https://你的项目ID.supabase.co";
+        const SUPABASE_ANON_KEY = "你的anon公钥";
+
+        // 初始化Supabase客户端
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let allCrafts = []; // 存储所有手工艺品数据
+
+        // 加载手工艺品数据（Supabase表名需为 crafts，字段对应如下）
+        async function fetchCrafts() {
+            try {
+                const { data, error } = await supabase
+                    .from('crafts') // 对应Supabase中的 crafts 表
+                    .select('*')
+                    .order('sales', { ascending: false }); // 按销量降序排序
+
+                if (error) throw error;
+                allCrafts = data;
+                renderCrafts(data);
+            } catch (err) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').textContent = `加载失败：${err.message}`;
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+
+        // 渲染手工艺品列表
+        function renderCrafts(crafts) {
+            const container = document.getElementById('crafts-container');
+            document.getElementById('loading').style.display = 'none';
+
+            if (crafts.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 80px; color: var(--text-secondary);">
+                        暂无该类型手工艺品，快去发现更多匠心之作吧～
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = ''; // 清空容器
+            crafts.forEach(craft => {
+                const craftCard = document.createElement('div');
+                craftCard.className = 'craft-card';
+                craftCard.innerHTML = `
+                    <img src="${craft.image || 'https://via.placeholder.com/260x180?text=No+Image'}" 
+                         alt="${craft.name}" class="craft-img">
+                    <div class="craft-info">
+                        <h3 class="craft-name">${craft.name}</h3>
+                        <div class="creator">${craft.creator || '匿名创作者'}</div>
+                        <div class="craft-tags">
+                            <span class="category-tag">${craft.category[0] || '未分类'}</span>
+                            <span class="material-tag">材质：${craft.material || '未知'}</span>
+                        </div>
+                        <div class="craft-meta">
+                            <div class="price">¥${craft.price || '99'}</div>
+                            <div class="sales-rating">
+                                <div class="rating">${craft.rating || '4.6'}</div>
+                                <div class="sales">${craft.sales || '128'} 人已购</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(craftCard);
+            });
+        }
+
+        // 分类筛选功能
+        function initFilters() {
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // 更新按钮状态
+                    filterBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+
+                    const category = btn.dataset.category;
+                    if (category === 'all') {
+                        renderCrafts(allCrafts);
+                    } else {
+                        // 筛选对应工艺类型的手工艺品
+                        const filtered = allCrafts.filter(craft => 
+                            craft.category?.includes(category)
+                        );
+                        renderCrafts(filtered);
+                    }
+                });
+            });
+        }
+
+        // 页面加载时执行
+        window.onload = () => {
+            fetchCrafts();
+            initFilters();
+        };
+    </script>
+</body>
+</html>
